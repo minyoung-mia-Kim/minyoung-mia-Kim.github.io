@@ -113,7 +113,9 @@ function renderPapers(mode = 'selected') {
 displayData.forEach(paper => {
     // 섹션 타이틀 추가 (View All 모드일 때만)
     const groupKey = PAPER_SORT_BY === 'venue' ? paper.venue_type : String(paper.year);
-    if (showTitles && groupKey !== lastGroupKey) {
+    // 연도 타이틀 숨김: 다시 켜려면 아래 줄을 지우고 그 다음 줄의 주석을 해제
+    if (showTitles && PAPER_SORT_BY === 'venue' && groupKey !== lastGroupKey) {
+    // if (showTitles && groupKey !== lastGroupKey) {
       const title = PAPER_SORT_BY !== 'venue'
         ? (paper.year || "Publications")
         : (VENUE_TITLES[paper.venue_type] || "Publications");
