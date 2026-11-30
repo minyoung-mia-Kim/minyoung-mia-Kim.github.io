@@ -7,6 +7,20 @@ const VENUE_PRIORITY = {
   "others": 5
 };
 
+// 논문 정렬 방식 (Selected / View All 공통)
+//   'year'  : 최신 연도순. 같은 연도 안에서는 VENUE_PRIORITY 순. View All 섹션 제목은 연도.
+//   'venue' : VENUE_PRIORITY 순. 같은 venue 안에서는 최신 연도순. View All 섹션 제목은 VENUE_TITLES.
+const PAPER_SORT_BY = 'year';
+
+function comparePapers(a, b) {
+  const yearDiff = (parseInt(b.year) || 0) - (parseInt(a.year) || 0);
+  const tierDiff = (VENUE_PRIORITY[a.venue_type] || 99) - (VENUE_PRIORITY[b.venue_type] || 99);
+  if (PAPER_SORT_BY === 'venue') {
+    return tierDiff !== 0 ? tierDiff : yearDiff;
+  }
+  return yearDiff !== 0 ? yearDiff : tierDiff;
+}
+
 const VENUE_TITLES = {
   "top": "ACM SIGGRAPH / CHI",
   "conference": "Conferences",
@@ -60,7 +74,7 @@ function renderPapers(mode = 'selected') {
   if (mode === 'selected' && paperData.length > 4) {
     displayData = paperData
       .filter(p => p.selected)
-      .sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0));
+      .sort(comparePapers);
     
     showTitles = false;
     
@@ -74,12 +88,7 @@ function renderPapers(mode = 'selected') {
     }
   } else {
     // 'all' 모드이거나 논문이 4개 이하일 때
-    displayData = [...paperData].sort((a, b) => {
-      const tierA = VENUE_PRIORITY[a.venue_type] || 99;
-      const tierB = VENUE_PRIORITY[b.venue_type] || 99;
-      if (tierA !== tierB) return tierA - tierB;
-      return (parseInt(b.year) || 0) - (parseInt(a.year) || 0);
-    });
+    displayData = [...paperData].sort(comparePapers);
 
     showTitles = true;
 
@@ -99,12 +108,15 @@ function renderPapers(mode = 'selected') {
 
   // --- HTML 생성 ---
   let finalHtml = "";
-  let lastVenueType = null;
+  let lastGroupKey = null;
 
 displayData.forEach(paper => {
     // 섹션 타이틀 추가 (View All 모드일 때만)
-    if (showTitles && paper.venue_type !== lastVenueType) {
-      const title = VENUE_TITLES[paper.venue_type] || "Publications";
+    const groupKey = PAPER_SORT_BY === 'venue' ? paper.venue_type : String(paper.year);
+    if (showTitles && groupKey !== lastGroupKey) {
+      const title = PAPER_SORT_BY !== 'venue'
+        ? (paper.year || "Publications")
+        : (VENUE_TITLES[paper.venue_type] || "Publications");
       
       // 요청하신 News 섹션 디자인 스타일 적용
       finalHtml += `
@@ -122,7 +134,7 @@ displayData.forEach(paper => {
           </td>
         </tr>
       `;
-      lastVenueType = paper.venue_type;
+      lastGroupKey = groupKey;
     }
 
     // ⭐️ 매 루프마다 저자 포맷팅 실행
